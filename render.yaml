@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: schedulo-fullstack
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: AUTH_SESSION_SECRET
+        generateValue: true
+      - key: DEMO_PASSWORD
+        sync: false
+      - key: SCHEDULO_SEED_DEMO
+        value: "true"
+      - key: SCHEDULO_DB_PATH
+        value: /app/data/schedulo.sqlite

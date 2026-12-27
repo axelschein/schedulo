@@ -1,0 +1,294 @@
+"use client";
+import { useEffect, useState } from "react";
+import type { PanelIndicadores } from "@schedulo/shared";
+import { scheduloRequest, businessToday, dateLabel, money } from "./schedulo-api";
+import { descargarCsvReportes, fechaGeneracionLabel } from "./reportes-csv";
+
+function hace(dias: number): string {
+  const d = new Date(Date.now() - dias * 86_400_000);
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
+}
+
+function desplazarFecha(fecha: string, dias: number): string {
+  if (!fecha) return "";
+  const date = new Date(`${fecha}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return "";
+  date.setUTCDate(date.getUTCDate() + dias);
+  return date.toISOString().slice(0, 10);
+}
+
+function diasEntre(desde: string, hasta: string): number {
+  return (Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86_400_000 + 1;
+}
+
+function completarDias(
+  desde: string,
+  hasta: string,
+  turnosPorDia: PanelIndicadores["turnosPorDia"],
+): PanelIndicadores["turnosPorDia"] {
+  const cantidades = new Map(turnosPorDia.map(({ fecha, cantidad }) => [fecha, cantidad]));
+  const dias: PanelIndicadores["turnosPorDia"] = [];
+  for (let fecha = desde; fecha <= hasta; fecha = desplazarFecha(fecha, 1)) {
+    dias.push({ fecha, cantidad: cantidades.get(fecha) ?? 0 });
+  }
+  return dias;
+}
+
+export function Analytics({ onClose }: { onClose: () => void }) {
+  const [initialPeriod] = useState(() => ({ desde: hace(30), hasta: businessToday() }));
+  const [desde, setDesde] = useState(initialPeriod.desde);
+  const [hasta, setHasta] = useState(initialPeriod.hasta);
+  const [requestedPeriod, setRequestedPeriod] = useState(initialPeriod);
+  const [data, setData] = useState<PanelIndicadores | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    const params = new URLSearchParams(requestedPeriod);
+    scheduloRequest<PanelIndicadores>("/reports/indicators?" + params)
+      .then((r) => {
+        if (active) setData(r);
+      })
+      .catch((e) => {
+        if (active) setError(e.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [requestedPeriod]);
+
+  const r = data?.resumen;
+  const reportPeriod = r ?? requestedPeriod;
+  const dailyTurnos = completarDias(reportPeriod.desde, reportPeriod.hasta, data?.turnosPorDia ?? []);
+  const turnosServicios = data?.serviciosMasPedidos.reduce(
+    (total, servicio) => total + servicio.cantidad,
+    0,
+  ) ?? 0;
+  const turnosPeluqueros = data?.rendimientoPorPeluquero.reduce(
+    (total, peluquero) => total + peluquero.turnos,
+    0,
+  ) ?? 0;
+  const ingresosPeluqueros = data?.rendimientoPorPeluquero.reduce(
+    (total, peluquero) => total + peluquero.ingresos,
+    0,
+  ) ?? 0;
+  const turnosDiarios = data?.turnosPorDia.reduce(
+    (total, dia) => total + dia.cantidad,
+    0,
+  ) ?? 0;
+  const dailyTurnosMax = Math.max(0, ...dailyTurnos.map((d) => d.cantidad));
+  const dailyTurnosScale = Math.max(1, dailyTurnosMax);
+  const maxDesde = desplazarFecha(hasta, -30);
+  const maxHasta = desplazarFecha(desde, 30);
+  const periodoValido = desde <= hasta && diasEntre(desde, hasta) <= 31;
+  const chartWidth = 1000;
+  const chartTop = 20;
+  const chartBottom = 190;
+  const chartLeft = 46;
+  const chartRight = 982;
+  const chartHeight = chartBottom - chartTop;
+  const chartPoints = dailyTurnos.map((day, index) => ({
+    ...day,
+    x: dailyTurnos.length <= 1
+      ? (chartLeft + chartRight) / 2
+      : chartLeft + (index / (dailyTurnos.length - 1)) * (chartRight - chartLeft),
+    y: chartBottom - (day.cantidad / dailyTurnosScale) * chartHeight,
+  }));
+  const chartPolyline = chartPoints.map((point) => `${point.x},${point.y}`).join(" ");
+  const chartLabelIndexes = dailyTurnos.length <= 7
+    ? dailyTurnos.map((_, index) => index)
+    : [...new Set([0, Math.round((dailyTurnos.length - 1) / 3), Math.round(((dailyTurnos.length - 1) * 2) / 3), dailyTurnos.length - 1])];
+  const chartYTicks = [...new Set([0, Math.ceil(dailyTurnosScale / 3), Math.ceil((dailyTurnosScale * 2) / 3), dailyTurnosScale])];
+  return (
+    <section className="booking" aria-labelledby="indic-title">
+      <header className="booking-header">
+        <button className="back-button" aria-label="Back" onClick={onClose}>
+          ‹
+        </button>
+        <h2 id="indic-title">Analytics</h2>
+      </header>
+      <p className="form-help">
+        Analytics y reportes del {dateLabel(reportPeriod.desde)} to {dateLabel(reportPeriod.hasta)}.
+      </p>
+      <div className="report-filters">
+        <label className="booking-label date-field">
+          From
+          <input type="date" value={desde} min={maxDesde} max={hasta} onChange={(e) => setDesde(e.target.value)} />
+        </label>
+        <label className="booking-label date-field">
+          To
+          <input type="date" value={hasta} min={desde} max={maxHasta} onChange={(e) => setHasta(e.target.value)} />
+        </label>
+        <button
+          className="button"
+          type="button"
+          onClick={() => {
+            if (!periodoValido) {
+              setError("The period cannot exceed 31 days.");
+              return;
+            }
+            setLoading(true);
+            setError("");
+            setRequestedPeriod({ desde, hasta });
+          }}
+          disabled={!periodoValido || (desde === requestedPeriod.desde && hasta === requestedPeriod.hasta && loading)}
+        >
+          View
+        </button>
+        <button
+          className="button button-secondary"
+          type="button"
+          disabled={!data || loading || Boolean(error)}
+          onClick={() => data && descargarCsvReportes(data)}
+        >
+          Export CSV
+        </button>
+      </div>
+      <p className="form-help report-range-help">Choose a period of up to 31 days.</p>
+
+      <p className="report-status" role="status" aria-live="polite" aria-atomic="true">
+        {loading ? (data ? "Updating reports…" : "Calculating reports…") : ""}
+      </p>
+      {error && (
+        <p role="alert" className="error-message">
+          {error}
+        </p>
+      )}
+
+      {r && !error && (
+        <div className="report-results" aria-busy={loading}>
+          <div className="report-metadata" aria-label="Report period">
+            <p><strong>Selected period:</strong> {dateLabel(r.desde)} to {dateLabel(r.hasta)}</p>
+            <p><strong>Generated:</strong> {fechaGeneracionLabel(data!.generadoEn)} (Buenos Aires time)</p>
+          </div>
+          <div className="role-grid indicator-summary" aria-label="Period summary">
+            <article className="receipt-card">
+              <span className="role-label">Revenue</span>
+              <h3>{money(r.ingresos)}</h3>
+              <p>{r.cobros} payment(s) · average transaction {money(r.ticketPromedio)}</p>
+            </article>
+            <article className="receipt-card">
+              <span className="role-label">Appointments</span>
+              <h3>{r.turnos}</h3>
+              <p>
+                {r.porEstado.map((e) => `${e.estado}: ${e.cantidad}`).join(" · ") ||
+                  "No appointments"}
+              </p>
+            </article>
+            <article className="receipt-card">
+              <span className="role-label">Activity</span>
+              <h3>
+                {r.clientesActivos} client(s)
+              </h3>
+              <p>{r.peluquerosActivos} professional(s) with appointments</p>
+            </article>
+          </div>
+
+          <h3 className="booking-label report-heading">Most booked services</h3>
+          {data!.serviciosMasPedidos.length ? (
+            <>
+              <ul className="report-list">
+                {data!.serviciosMasPedidos.map((s) => (
+                  <li key={s.servicio}>
+                    <span>{s.servicio}</span>
+                    <strong>{s.cantidad}</strong>
+                  </li>
+                ))}
+              </ul>
+              <p className="report-total">Total non-cancelled appointments: <strong>{turnosServicios}</strong></p>
+            </>
+          ) : (
+            <p>No data for this period.</p>
+          )}
+
+          <h3 className="booking-label report-heading">Performance by professional</h3>
+          {data!.rendimientoPorPeluquero.length ? (
+            <>
+              <ul className="report-list">
+                {data!.rendimientoPorPeluquero.map((p) => (
+                  <li key={p.peluquero}>
+                    <span>
+                      {p.peluquero} · {p.turnos} appointment(s)
+                    </span>
+                    <strong>{money(p.ingresos)}</strong>
+                  </li>
+                ))}
+              </ul>
+              <p className="report-total">
+                Total: <strong>{turnosPeluqueros} appointments</strong> · <strong>{money(ingresosPeluqueros)} collected</strong>
+              </p>
+            </>
+          ) : (
+            <p>No data for this period.</p>
+          )}
+
+          <h3 className="booking-label report-heading">Appointments per day</h3>
+          {dailyTurnos.length ? (
+            <>
+              <figure className="admin-line-chart">
+                <figcaption>
+                  <strong>Appointments per day</strong>
+                  <span>Activity for the period</span>
+                </figcaption>
+                <svg
+                  viewBox={`0 0 ${chartWidth} 244`}
+                  role="img"
+                  aria-label={`Appointments per day from ${dateLabel(reportPeriod.desde)} to ${dateLabel(reportPeriod.hasta)}. Peak: ${dailyTurnosMax} appointments in one day.`}
+                  preserveAspectRatio="none"
+                >
+                <g className="admin-line-chart-grid" aria-hidden="true">
+                  {chartYTicks.map((tick) => {
+                    const y = chartBottom - (tick / dailyTurnosScale) * chartHeight;
+                    return (
+                      <g key={tick}>
+                        <line x1={chartLeft} x2={chartRight} y1={y} y2={y} />
+                        <text x={chartLeft - 12} y={y + 4} textAnchor="end">{tick}</text>
+                      </g>
+                    );
+                  })}
+                </g>
+                {chartPoints.length > 1 && (
+                  <polyline className="admin-line-chart-line" points={chartPolyline} />
+                )}
+                {chartPoints.map((point) => (
+                  <circle className="admin-line-chart-point" cx={point.x} cy={point.y} r="4" key={point.fecha}>
+                    <title>{dateLabel(point.fecha)}: {point.cantidad} appointment(s)</title>
+                  </circle>
+                ))}
+                {chartLabelIndexes.map((index) => {
+                  const point = chartPoints[index];
+                  if (!point) return null;
+                  const shortDate = new Intl.DateTimeFormat("en-US", {
+                    day: "2-digit",
+                    month: "2-digit",
+                    timeZone: "UTC",
+                  }).format(new Date(`${point.fecha}T12:00:00Z`));
+                  return (
+                    <text className="admin-line-chart-date" x={point.x} y="224" textAnchor="middle" key={point.fecha}>
+                      {shortDate}
+                    </text>
+                  );
+                })}
+                </svg>
+              </figure>
+              <p className="report-total">Total non-cancelled appointments: <strong>{turnosDiarios}</strong></p>
+            </>
+          ) : (
+            <p>No data for this period.</p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
