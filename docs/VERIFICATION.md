@@ -48,3 +48,7 @@ Tested the hosted Node launcher with a fresh temporary SQLite database, private
 random demo password and signed Secure/HttpOnly cookies. The health route and
 all three authenticated server-rendered role pages responded successfully.
 Docker image build and cloud provider deployment have not yet been verified.
+
+The repository code and screenshots are published on GitHub. The CI workflow
+requires additional GitHub authorization; a non-running template is provided
+under docs/ci-workflow.example.yml until it can be activated.

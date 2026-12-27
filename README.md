@@ -57,7 +57,7 @@ These are captures from the running full-stack application with fictional local 
 | Data | SQLite via Node.js, no ORM |
 | Contracts | Shared TypeScript package, npm workspaces |
 | Testing | Jest, Supertest, temporary SQLite databases |
-| CI | GitHub Actions |
+| CI | GitHub Actions workflow template (activation pending) |
 
 The Next.js server resolves authenticated sessions and forwards same-origin
 browser requests to the NestJS API. Only the API accesses persistent business
@@ -119,7 +119,7 @@ node demo/verify.mjs
 ```
 
 Integration tests use temporary databases and do not require a running API.
-The existing CI workflow runs these checks independently. See
+The [CI workflow template](docs/ci-workflow.example.yml) configures the same checks in GitHub Actions; activation is pending repository workflow authorization. See
 [verification status](docs/VERIFICATION.md) for the adaptation's actual checks.
 
 ## Repository layout
