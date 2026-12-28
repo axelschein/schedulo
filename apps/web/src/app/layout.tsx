@@ -5,7 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Schedulo",
   description: "Appointment booking and scheduling.",
-  icons: { icon: "/schedulo-icon.png" },
+  icons: { icon: "/schedulo-mark.svg" },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

@@ -1,0 +1,37 @@
+/* Schedulo Bauhaus design tokens. Shared by the web app and standalone demo. */
+:root {
+  color-scheme: light;
+  --cobalt: #214acb;
+  --cobalt-dark: #163394;
+  --cobalt-deep: #152761;
+  --cobalt-light: #6686ed;
+  --cobalt-soft: #e8edff;
+  --cobalt-pale: #f2f5ff;
+  --red: #d4372b;
+  --red-dark: #a52620;
+  --red-soft: #fce9e5;
+  --yellow: #f5c842;
+  --yellow-dark: #795600;
+  --yellow-soft: #fff3cc;
+  --cream: #f7f1e2;
+  --cream-light: #fcf8ee;
+  --charcoal: #222322;
+  --muted-ink: #575750;
+  --line-color: #ded7c7;
+  --white: #ffffff;
+  --success: #216448;
+  --success-soft: #e1f2e7;
+  --shadow-ink: #222322;
+  --ink: var(--charcoal);
+  --muted: var(--muted-ink);
+  --paper: var(--cream);
+  --card: var(--cream-light);
+  --accent: var(--cobalt);
+  --accent-soft: var(--cobalt-soft);
+  --soft: var(--cobalt-soft);
+  --line: var(--line-color);
+  --sidebar: var(--charcoal);
+  --sidebar-text: var(--cream);
+  --green: var(--success);
+  --amber: var(--yellow-dark);
+}

@@ -1,5 +1,7 @@
 # Schedulo
 
+<img src="apps/web/public/schedulo-mark.svg" width="72" height="72" alt="Schedulo Bauhaus mark">
+
 **Appointment booking and scheduling for service businesses.**
 
 An English-language full-stack portfolio adaptation of an existing appointment
@@ -18,7 +20,13 @@ server-side authentication, role authorization and SQLite persistence.
 
 ## Screenshots
 
+The interface uses a Bauhaus-inspired mark and a cobalt, red, yellow, cream and charcoal palette. Shared design tokens live in demo/public/brand.css and are imported by both interfaces.
+
 These are captures from the running full-stack application with fictional local demo data.
+
+### Login
+
+![Schedulo login](docs/screenshots/login.png)
 
 ### Administration dashboard
 
@@ -33,6 +41,12 @@ These are captures from the running full-stack application with fictional local 
 ![Client booking](docs/screenshots/client-booking.png)
 
 [Responsive mobile dashboard](docs/screenshots/mobile-dashboard.png).
+
+### Interactive browser demo
+
+![Schedulo browser demo](docs/screenshots/demo-overview.png)
+
+The captures use fictional local data. To regenerate them on Windows, start the local API and web app with the seeded demo accounts, set SCHEDULO_SCREENSHOT_PASSWORD to the local demo password, and run node scripts/capture-screenshots.mjs from the repository root. Edge can be located through EDGE_PATH.
 
 ## Features
 

@@ -76,7 +76,7 @@ export function Dashboard({ user }: { user: AuthenticatedUser }) {
   return (
     <main className="workspace-shell">
       <aside className="workspace-sidebar">
-        <div className="workspace-brand"><Image src="/schedulo-icon.png" alt="" width={38} height={38} priority /><div><strong>Schedulo</strong><small>Appointment workspace</small></div></div>
+        <div className="workspace-brand"><Image src="/schedulo-mark.svg" alt="" width={38} height={38} priority /><div><strong>Schedulo</strong><small>Appointment workspace</small></div></div>
         <nav aria-label="Workspace navigation">
           <p className="workspace-nav-label">Workspace</p>
           {[{view: "home" as View, title: "Overview", glyph: "▦"}, ...items].map((item) => (

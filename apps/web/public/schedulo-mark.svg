@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Schedulo">
+  <rect width="64" height="64" rx="8" fill="#214acb"/>
+  <path d="M12 29a20 20 0 0 1 40 0H40a8 8 0 0 0-16 0Z" fill="#f5c842"/>
+  <path d="M52 35a20 20 0 0 1-40 0h12a8 8 0 0 0 16 0Z" fill="#d4372b"/>
+  <path d="M12 29h40v6H12z" fill="#f7f1e2"/>
+</svg>

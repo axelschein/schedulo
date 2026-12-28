@@ -50,7 +50,7 @@ export function LoginView() {
     <main className="page-shell">
       <section className="login-layout" aria-labelledby="page-title">
         <div className="intro-panel">
-          <Image className="login-logo" src="/schedulo-icon.png" alt="" width={112} height={112} priority />
+          <Image className="login-logo" src="/schedulo-mark.svg" alt="" width={112} height={112} priority />
           <p className="eyebrow">Schedulo</p>
           <h1 id="page-title">Scheduling made simple.</h1>
           <p className="intro">
